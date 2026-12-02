@@ -49,16 +49,6 @@ void queue_samples(int16_t* data, size_t count) {
     }
     if (!g_device) return;
 	
-	static uint32_t last = 0;
-	uint32_t now = SDL_GetTicks();
-	if (now - last >= 1000) {
-		last = now;
-		printf("[audio] queued %u ms, rate %u Hz\n",
-           (unsigned)(SDL_GetQueuedAudioSize(g_device) / kBytesPerFrame * 1000 / g_rate), g_rate);
-	}
-	
-	
-	
     // Never let the real queue grow past ~200 ms, in any mode. If the game mixes slightly faster than
     // the device plays, drop the excess buffer instead of letting latency accumulate.
     if (SDL_GetQueuedAudioSize(g_device) > g_rate * kBytesPerFrame / 5) return;
