@@ -48,9 +48,20 @@ void queue_samples(int16_t* data, size_t count) {
         g_det_queued += count / kChannels;
     }
     if (!g_device) return;
-    // ponytail: in deterministic mode game time and the sound card drift apart slowly; drop a buffer
-    // when the queue passes 200 ms rather than resampling.
-    if (det_enabled() && SDL_GetQueuedAudioSize(g_device) > g_rate * kBytesPerFrame / 5) return;
+	
+	static uint32_t last = 0;
+	uint32_t now = SDL_GetTicks();
+	if (now - last >= 1000) {
+		last = now;
+		printf("[audio] queued %u ms, rate %u Hz\n",
+           (unsigned)(SDL_GetQueuedAudioSize(g_device) / kBytesPerFrame * 1000 / g_rate), g_rate);
+	}
+	
+	
+	
+    // Never let the real queue grow past ~200 ms, in any mode. If the game mixes slightly faster than
+    // the device plays, drop the excess buffer instead of letting latency accumulate.
+    if (SDL_GetQueuedAudioSize(g_device) > g_rate * kBytesPerFrame / 5) return;
 
     static std::vector<float> out;
     out.resize(count);
